@@ -116,8 +116,7 @@ def find_model_pricing(model_name, providers_data):
         candidates.append(parts[-1].replace("-thinking", "").lower())
         candidates.append(parts[-1].replace("-preview", "").lower())
     
-    # Iterate through providers and models in api.json
-    best_match = None
+    # First pass: look for exact matches
     for prov_key, prov_val in providers_data.items():
         if not isinstance(prov_val, dict) or "models" not in prov_val:
             continue
@@ -125,10 +124,22 @@ def find_model_pricing(model_name, providers_data):
             m_id = model_val.get("id", "").lower()
             m_name = model_val.get("name", "").lower()
             
-            # Match rules
             for cand in candidates:
-                if cand == m_id or cand == m_name or cand in m_id or m_id in cand:
-                    # Found a candidate match, check cost fields
+                if cand == m_id or cand == m_name:
+                    cost_info = model_val.get("cost", {})
+                    if cost_info:
+                        return model_val
+                        
+    # Second pass: fall back to partial matches
+    for prov_key, prov_val in providers_data.items():
+        if not isinstance(prov_val, dict) or "models" not in prov_val:
+            continue
+        for model_key, model_val in prov_val["models"].items():
+            m_id = model_val.get("id", "").lower()
+            m_name = model_val.get("name", "").lower()
+            
+            for cand in candidates:
+                if cand in m_id or m_id in cand:
                     cost_info = model_val.get("cost", {})
                     if cost_info:
                         return model_val
